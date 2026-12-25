@@ -1166,5 +1166,40 @@
   }
 
 </script>
+
+<script>
+(function(){
+  if (!window.location.hostname.endsWith("github.io")) return;
+  function fixPaths() {
+    document.querySelectorAll("img[src]").forEach(el => {
+      const s = el.getAttribute("src") || "";
+      if (s.startsWith("/reports/")) el.setAttribute("src", "." + s);
+    });
+    document.querySelectorAll("a[href]").forEach(el => {
+      const s = el.getAttribute("href") || "";
+      if (s.startsWith("/reports/")) el.setAttribute("href", "." + s);
+    });
+  }
+  async function loadStableSnapshot() {
+    try {
+      const r = await fetch("./snapshot.json?t=" + Date.now(), { cache: "no-store" });
+      if (!r.ok) return;
+      const snap = await r.json();
+      if (snap.state && typeof applyInit === "function" && !window._stableSnapApplied) {
+        window._stableSnapApplied = true;
+        applyInit(snap.state);
+      }
+      if (snap.memory && typeof applyMemory === "function") applyMemory(snap.memory);
+      setTimeout(fixPaths, 150);
+    } catch (e) {}
+  }
+  window.addEventListener("load", () => {
+    loadStableSnapshot();
+    setTimeout(loadStableSnapshot, 1200);
+    setInterval(fixPaths, 1500);
+  });
+})();
+</script>
+
 </body>
 </html>
